@@ -61,6 +61,9 @@ const toField = (r) => ({
   photos: photosFor(r),              // все фото (для галереи на странице поля)
   latitude: r.latitude === null ? null : Number(r.latitude),
   longitude: r.longitude === null ? null : Number(r.longitude),
+  isIndoor: r.is_indoor === undefined ? null : r.is_indoor, // крытое: true, открытое: false, неизвестно: null
+  formats: r.formats || [],                                  // ['5x5', '6x6']
+  area: r.area || null,                                      // микрорайон: «Асанбай», «Джал»...
 });
 
 function parseId(value) {
@@ -85,6 +88,7 @@ function parseDate(value) {
 // ---------- Проверка тела запроса для создания и изменения поля ----------
 
 const SPORT_CODES = Object.keys(SPORT_LABELS);
+const FIELD_FORMATS = ['5x5', '6x6', '7x7', '11x11'];
 const MAX_PRICE = 1_000_000;
 const SLOT_DAYS = 14; // на сколько дней вперёд создаются слоты нового поля
 
@@ -146,6 +150,23 @@ function parseFieldBody(body, { partial = false } = {}) {
   if (!partial || has('latitude') || has('longitude')) {
     Object.assign(out, parseCoords(b.latitude, b.longitude));
   }
+  if (!partial || has('isIndoor')) {
+    if (b.isIndoor !== undefined && b.isIndoor !== null && typeof b.isIndoor !== 'boolean') {
+      throw new ApiError(400, 'validation_error', 'isIndoor: true, false или null');
+    }
+    out.isIndoor = b.isIndoor === undefined ? null : b.isIndoor;
+  }
+  if (!partial || has('formats')) {
+    if (b.formats === undefined || b.formats === null) {
+      out.formats = null;
+    } else {
+      if (!Array.isArray(b.formats) || b.formats.some((f) => !FIELD_FORMATS.includes(f))) {
+        throw new ApiError(400, 'validation_error', `formats: массив из ${FIELD_FORMATS.join(', ')}`);
+      }
+      out.formats = [...new Set(b.formats)];
+    }
+  }
+  if (!partial || has('area')) out.area = str(b.area, 'area', { max: 60 });
   return out;
 }
 
@@ -186,7 +207,8 @@ function fieldsRouter(pool, jwtSecret) {
     }
 
     const { rows } = await pool.query(
-      `SELECT id, name, sport, district, address, price_per_hour, photo_url, latitude, longitude
+      `SELECT id, name, sport, district, address, price_per_hour, photo_url, latitude, longitude,
+              is_indoor, formats, area
          FROM fields
         WHERE ${where.join(' AND ')}
         ORDER BY name, id`,
@@ -200,7 +222,7 @@ function fieldsRouter(pool, jwtSecret) {
     const id = parseId(req.params.id);
     const { rows: [f] } = await pool.query(
       `SELECT id, owner_id, name, description, sport, district, address, price_per_hour,
-              photo_url, latitude, longitude
+              photo_url, latitude, longitude, is_indoor, formats, area
          FROM fields
         WHERE id = $1 AND is_active`,
       [id],
@@ -255,12 +277,12 @@ function fieldsRouter(pool, jwtSecret) {
     const created = await withTransaction(pool, async (client) => {
       const { rows: [row] } = await client.query(
         `INSERT INTO fields (owner_id, name, description, sport, district, address,
-                             latitude, longitude, price_per_hour)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+                             latitude, longitude, price_per_hour, is_indoor, formats, area)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
          RETURNING id, owner_id, name, description, sport, district, address,
-                   price_per_hour, photo_url, latitude, longitude`,
+                   price_per_hour, photo_url, latitude, longitude, is_indoor, formats, area`,
         [req.user.id, f.name, f.description, f.sport, f.district, f.address,
-         f.latitude, f.longitude, f.pricePerHour],
+         f.latitude, f.longitude, f.pricePerHour, f.isIndoor, f.formats, f.area],
       );
       await client.query(
         `INSERT INTO slots (field_id, start_time, end_time, price)
@@ -294,6 +316,7 @@ function fieldsRouter(pool, jwtSecret) {
     const columns = {
       name: 'name', address: 'address', description: 'description', district: 'district',
       sport: 'sport', pricePerHour: 'price_per_hour', latitude: 'latitude', longitude: 'longitude',
+      isIndoor: 'is_indoor', formats: 'formats', area: 'area',
     };
     const sets = [];
     const params = [];
@@ -307,7 +330,7 @@ function fieldsRouter(pool, jwtSecret) {
     const { rows: [row] } = await pool.query(
       `UPDATE fields SET ${sets.join(', ')} WHERE id = $${params.length}
        RETURNING id, owner_id, name, description, sport, district, address,
-                 price_per_hour, photo_url, latitude, longitude`,
+                 price_per_hour, photo_url, latitude, longitude, is_indoor, formats, area`,
       params,
     );
     res.json({ field: { ...toField(row), description: row.description, ownerId: Number(row.owner_id) } });
@@ -316,4 +339,4 @@ function fieldsRouter(pool, jwtSecret) {
   return router;
 }
 
-module.exports = { fieldsRouter };
+module.exports = { fieldsRouter, toField };

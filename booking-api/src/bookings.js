@@ -157,6 +157,14 @@ function bookingsRouter(pool) {
           RETURNING *`,
         [bookingId],
       );
+      // Бронь отменена: открытый сбор на неё теряет смысл. Закрываем его, участники увидят «Игра отменена».
+      await db.query(
+        `WITH linked AS (SELECT game_id FROM game_bookings WHERE booking_id = $1),
+              closed AS (UPDATE games SET status = 'cancelled', cancelled_at = now()
+                          WHERE id IN (SELECT game_id FROM linked) AND status = 'open')
+         DELETE FROM game_bookings WHERE game_id IN (SELECT game_id FROM linked)`,
+        [bookingId],
+      );
       return cancelled;
     });
 
@@ -170,10 +178,12 @@ function bookingsRouter(pool) {
   router.get('/my', async (req, res) => {
     const { rows } = await pool.query(
       `SELECT b.*, s.start_time, s.end_time,
-              f.id AS field_id, f.name AS field_name, f.address AS field_address
+              f.id AS field_id, f.name AS field_name, f.address AS field_address,
+              gb.game_id
          FROM bookings b
          JOIN slots  s ON s.id = b.slot_id
          JOIN fields f ON f.id = s.field_id
+         LEFT JOIN game_bookings gb ON gb.booking_id = b.id
         WHERE b.user_id = $1
         ORDER BY s.start_time DESC
         LIMIT 100`,
@@ -183,6 +193,7 @@ function bookingsRouter(pool) {
     res.json({
       bookings: rows.map((r) => ({
         ...toBooking(r),
+        gameId: r.game_id === null ? null : Number(r.game_id), // открыт ли набор игроков на эту бронь
         startTime: r.start_time,
         endTime: r.end_time,
         field: { id: r.field_id, name: r.field_name, address: r.field_address },

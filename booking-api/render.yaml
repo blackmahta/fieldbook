@@ -20,5 +20,9 @@ services:
         sync: false             # введите вручную в панели
       - key: DATABASE_SSL
         value: no-verify        # для Supabase; для Render Postgres (internal URL) поставьте off
+      - key: GEMINI_API_KEY
+        sync: false             # необязательно: бесплатный ключ Google AI Studio для AI-поиска
+      - key: ANTHROPIC_API_KEY
+        sync: false             # необязательно: альтернатива (платно). Без ключей работает разбор по ключевым словам
       - key: CORS_ORIGIN
         sync: false             # адрес фронтенда на Vercel, например https://fieldbook.vercel.app

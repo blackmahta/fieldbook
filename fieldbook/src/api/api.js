@@ -43,7 +43,7 @@ async function call(path, { method = 'GET', body, auth = false } = {}) {
 
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    if (res.status === 401 && auth) setToken(null); // токен просрочен или недействителен
+    if (res.status === 401 && auth === true) setToken(null); // токен просрочен или недействителен
     throw new ApiError(res.status, data?.error?.code || 'error', data?.error?.message || `Ошибка сервера: ${res.status}`);
   }
   return data;
@@ -122,4 +122,62 @@ export async function createField(data) {
 
 export async function updateField(id, data) {
   return (await call(`/fields/${encodeURIComponent(id)}`, { method: 'PUT', body: data, auth: true })).field;
+}
+
+// ---------- AI-поиск ----------
+
+// { query: 'крытый манеж 6×6 в Асанбае сегодня' } понять текст, либо { filters } пересчитать готовые условия
+export async function aiSearch(body) {
+  return call('/ai-search', { method: 'POST', body });
+}
+
+// messages: [{ role: 'user'|'assistant', content }]. Ответ: { reply, matchedFields, matchedGames, suggestions, needsClarification }
+export async function aiChat(messages) {
+  return call('/ai-chat', { method: 'POST', body: { messages } });
+}
+
+// ---------- Сборы на игру («Найти игроков») ----------
+
+// Список и детали открыты всем; если пользователь вошёл, токен прикладывается (auth: 'optional'),
+// чтобы сервер показал «вы записаны» и открыл контакт организатора.
+// filters: { format, level, date: 'YYYY-MM-DD', fieldId, onlyFree: true }
+export async function getGames(filters = {}) {
+  const params = new URLSearchParams();
+  for (const [k, v] of Object.entries(filters)) {
+    if (v === undefined || v === '' || v === false) continue;
+    params.set(k, v === true ? '1' : v);
+  }
+  const query = params.toString();
+  return (await call(`/games${query ? `?${query}` : ''}`, { auth: 'optional' })).games;
+}
+
+export async function getMyGames() {
+  return (await call('/games/mine', { auth: true })).games;
+}
+
+// Игра или null, если такой нет.
+export async function getGame(id) {
+  try {
+    return (await call(`/games/${encodeURIComponent(id)}`, { auth: 'optional' })).game;
+  } catch (err) {
+    if (err.status === 404) return null;
+    throw err;
+  }
+}
+
+// data: { bookingIds, format, playersHave, level, comment, contactType, contactValue }
+export async function createGame(data) {
+  return (await call('/games', { method: 'POST', body: data, auth: true })).game;
+}
+
+export async function joinGame(id) {
+  return (await call(`/games/${id}/join`, { method: 'POST', auth: true })).game;
+}
+
+export async function leaveGame(id) {
+  return (await call(`/games/${id}/join`, { method: 'DELETE', auth: true })).game;
+}
+
+export async function cancelGame(id) {
+  return (await call(`/games/${id}/cancel`, { method: 'POST', auth: true })).game;
 }

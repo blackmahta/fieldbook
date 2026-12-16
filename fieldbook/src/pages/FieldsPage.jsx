@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getFields } from '../api/api.js';
+import AiSearch from '../components/AiSearch.jsx';
 import FieldCard from '../components/FieldCard.jsx';
 import { SkeletonGrid } from '../components/Skeleton.jsx';
 
@@ -25,6 +26,7 @@ export default function FieldsPage() {
   const [q, setQ] = useState('');
   const [sport, setSport] = useState('');
   const [error, setError] = useState('');
+  const [aiActive, setAiActive] = useState(false); // идёт AI-поиск: обычный каталог скрыт
 
   useEffect(() => {
     // Небольшая задержка, чтобы не слать запрос на каждую букву
@@ -41,25 +43,31 @@ export default function FieldsPage() {
       <h1 className="page-title">Поля</h1>
       <p className="muted">Найдите площадку для своей следующей игры</p>
 
-      <div className="filters">
-        <label className="field-label">Поиск
-          <input className="input" placeholder="Название поля" value={q}
-            onChange={(e) => setQ(e.target.value)} />
-        </label>
-        <label className="field-label">Вид спорта
-          <select className="input" value={sport} onChange={(e) => setSport(e.target.value)}>
-            {SPORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </label>
-      </div>
+      <AiSearch onActiveChange={setAiActive} />
 
-      {error && <p className="error">{error}</p>}
-      {fields && <p className="muted small">Найдено {fields.length} {plural(fields.length)}</p>}
-      {fields?.length === 0 && <p>По вашему запросу ничего не найдено.</p>}
-      {fields === null && !error && <SkeletonGrid count={6} />}
-      <div className="grid">
-        {fields?.map((field, i) => <FieldCard key={field.id} field={field} index={i} />)}
-      </div>
+      {!aiActive && (
+        <>
+        <div className="filters">
+          <label className="field-label">Поиск
+            <input className="input" placeholder="Название поля" value={q}
+              onChange={(e) => setQ(e.target.value)} />
+          </label>
+          <label className="field-label">Вид спорта
+            <select className="input" value={sport} onChange={(e) => setSport(e.target.value)}>
+              {SPORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+        </div>
+
+        {error && <p className="error">{error}</p>}
+        {fields && <p className="muted small">Найдено {fields.length} {plural(fields.length)}</p>}
+        {fields?.length === 0 && <p>По вашему запросу ничего не найдено.</p>}
+        {fields === null && !error && <SkeletonGrid count={6} />}
+        <div className="grid">
+          {fields?.map((field, i) => <FieldCard key={field.id} field={field} index={i} />)}
+        </div>
+        </>
+      )}
     </section>
   );
 }

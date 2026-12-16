@@ -15,7 +15,9 @@ const SPORTS = [
 ];
 const DISTRICTS = ['Октябрьский', 'Свердловский', 'Ленинский', 'Первомайский']; // районы Бишкека
 
-const EMPTY = { name: '', sport: 'football', district: '', address: '', description: '', pricePerHour: '' };
+const EMPTY = { name: '', sport: 'football', district: '', address: '', description: '', pricePerHour: '', isIndoor: '', formats: [], area: '' };
+const FORMATS = ['5x5', '6x6', '7x7', '11x11'];
+const AREA_HINTS = ['Асанбай', 'Джал', 'Восток-5', 'Центр', 'Южные микрорайоны', 'Аламедин', 'Орто-Сай']; // микрорайоны для AI-поиска
 
 // Одна страница для двух режимов: /fields/new (создание) и /fields/:id/edit (изменение).
 export default function FieldFormPage() {
@@ -40,6 +42,8 @@ export default function FieldFormPage() {
         setForm({
           name: f.name, sport: f.sportCode, district: f.district || '', address: f.address,
           description: f.description || '', pricePerHour: String(f.pricePerHour),
+          isIndoor: f.isIndoor === null || f.isIndoor === undefined ? '' : String(f.isIndoor),
+          formats: f.formats || [], area: f.area || '',
         });
         setPoint(hasCoords(f.latitude, f.longitude) ? { lat: f.latitude, lng: f.longitude } : null);
         return setStatus('ok');
@@ -62,6 +66,9 @@ export default function FieldFormPage() {
   if (status === 'notfound') return <p>Поле не найдено</p>;
   if (status === 'forbidden') return <p className="error">Это поле принадлежит другому владельцу</p>;
 
+  const toggleFormat = (fmt) => setForm((f) => ({
+    ...f, formats: f.formats.includes(fmt) ? f.formats.filter((x) => x !== fmt) : [...f.formats, fmt],
+  }));
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
   async function handleSubmit(e) {
@@ -71,6 +78,9 @@ export default function FieldFormPage() {
     const body = {
       ...form,
       pricePerHour: form.pricePerHour,
+      isIndoor: form.isIndoor === '' ? null : form.isIndoor === 'true',
+      formats: form.formats,
+      area: form.area.trim() || null,
       latitude: point ? point.lat : null,
       longitude: point ? point.lng : null,
     };
@@ -108,6 +118,25 @@ export default function FieldFormPage() {
             </label>
             <label className="field-label">Адрес
               <input className="input" value={form.address} onChange={set('address')} required minLength={3} maxLength={255} placeholder="ул. Токтогула, 66а" />
+            </label>
+            <label className="field-label">Тип покрытия
+              <select className="input" value={form.isIndoor} onChange={set('isIndoor')}>
+                <option value="">Не указано</option>
+                <option value="true">Крытое (манеж, зал)</option>
+                <option value="false">Открытое</option>
+              </select>
+            </label>
+            <fieldset className="formats">
+              <legend className="field-label">Форматы игры (для умного поиска)</legend>
+              {FORMATS.map((fmt) => (
+                <label key={fmt} className="check">
+                  <input type="checkbox" checked={form.formats.includes(fmt)} onChange={() => toggleFormat(fmt)} /> {fmt.replace('x', '×')}
+                </label>
+              ))}
+            </fieldset>
+            <label className="field-label">Микрорайон
+              <input className="input" list="area-hints" value={form.area} onChange={set('area')} maxLength={60} placeholder="Асанбай, Джал, Восток-5…" />
+              <datalist id="area-hints">{AREA_HINTS.map((a) => <option key={a} value={a} />)}</datalist>
             </label>
             <label className="field-label">Цена за час, {CURRENCY}
               <input className="input" type="number" min="0" max="1000000" step="10" value={form.pricePerHour} onChange={set('pricePerHour')} required placeholder="1500" />

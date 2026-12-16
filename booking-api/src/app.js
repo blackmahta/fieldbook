@@ -3,6 +3,9 @@ const cors = require('cors');
 const { requireAuth } = require('./auth');
 const { bookingsRouter } = require('./bookings');
 const { fieldsRouter } = require('./fields');
+const { gamesRouter } = require('./games');
+const { aiSearchRouter } = require('./aiSearch');
+const { aiChatRouter } = require('./aiChat');
 const { authRouter } = require('./authRoutes');
 const { ApiError } = require('./errors');
 const { rateLimit } = require('./rateLimit');
@@ -34,7 +37,8 @@ function errorHandler(err, _req, res, _next) {
 // corsOrigin: строка «a,b» или массив адресов фронтенда.
 // trustProxy: сколько прокси стоит перед сервисом (на Render 1), нужно для настоящего IP клиента.
 // authRateLimit: { max, windowMs } для входа и регистрации; не задан = без ограничения (так в тестах).
-function createApp({ pool, jwtSecret, corsOrigin, trustProxy, authRateLimit }) {
+// aiSearch: { llm, rateLimit }; llm это функция разбора запроса (см. llmParser), без неё работает локальный парсер.
+function createApp({ pool, jwtSecret, corsOrigin, trustProxy, authRateLimit, aiSearch }) {
   const app = express();
   app.disable('x-powered-by');
   if (trustProxy !== undefined) app.set('trust proxy', trustProxy);
@@ -61,6 +65,12 @@ function createApp({ pool, jwtSecret, corsOrigin, trustProxy, authRateLimit }) {
   app.use('/api/auth', authRouter(pool, jwtSecret));
   // Каталог полей и свободные слоты открыты без входа
   app.use('/api/fields', fieldsRouter(pool, jwtSecret));
+  // Сборы на игру: список и детали открыты, запись и создание требуют входа (внутри роутера)
+  // Умный поиск полей по тексту: открыт всем, текстовые запросы ограничены по IP
+  app.use('/api/ai-search', aiSearchRouter(pool, aiSearch || {}));
+  // Чат-ассистент: aiSearch.chat это LLM для диалога; без него работает локальная логика
+  app.use('/api/ai-chat', aiChatRouter(pool, { llm: (aiSearch || {}).chat, rateLimit: (aiSearch || {}).rateLimit, now: (aiSearch || {}).now }));
+  app.use('/api/games', gamesRouter(pool, jwtSecret));
   app.use('/api/bookings', requireAuth(jwtSecret), bookingsRouter(pool));
 
   app.use((_req, res) => send(res, 404, 'not_found', 'Маршрут не найден'));

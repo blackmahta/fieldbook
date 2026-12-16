@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { createBooking, getField, getSlots } from '../api/api.js';
 import { SkeletonSlots } from '../components/Skeleton.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -13,6 +13,9 @@ export default function BookingPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, expire } = useAuth();
+  const [params] = useSearchParams();
+  // Ссылка из AI-поиска: ?date=YYYY-MM-DD&slot=<id слота> сразу открывает нужный день и выбирает слот
+  const preselect = useRef(params.get('slot'));
 
   const [days] = useState(() => {
     const now = new Date();
@@ -23,12 +26,16 @@ export default function BookingPage() {
   });
 
   const [field, setField] = useState(null);
-  const [dateKey, setDateKey] = useState(days[0].key);
+  const [dateKey, setDateKey] = useState(() => {
+    const wanted = params.get('date');
+    return days.some((d) => d.key === wanted) ? wanted : days[0].key;
+  });
   const [slots, setSlots] = useState(null); // null = загружаем
   const [selected, setSelected] = useState([]); // выбранные слоты подряд
   const [limitHit, setLimitHit] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [openTeam, setOpenTeam] = useState(false); // после брони сразу открыть набор игроков
 
   useEffect(() => {
     getField(id).then(setField).catch(() => setField(null));
@@ -36,7 +43,14 @@ export default function BookingPage() {
 
   const loadSlots = useCallback(() => {
     getSlots(id, dateKey)
-      .then((list) => { setSlots(list); setError(''); })
+      .then((list) => {
+        setSlots(list);
+        setError('');
+        const wanted = preselect.current;
+        preselect.current = null;
+        const slot = wanted && list.find((s) => String(s.id) === wanted);
+        if (slot) setSelected([slot]);
+      })
       .catch((err) => setError(err.message));
   }, [id, dateKey]);
 
@@ -70,6 +84,11 @@ export default function BookingPage() {
     setBusy(true);
     try {
       const { bookings, totalPrice } = await createBooking(quote.slots.map((s) => s.id));
+      if (openTeam) {
+        // Бронь уже создана; остаётся заполнить данные набора на следующей странице
+        navigate(`/games/new?b=${bookings.map((b) => b.id).join(',')}&booked=1`);
+        return;
+      }
       navigate('/booking/success', {
         state: {
           bookingId: bookings[0].id,
@@ -161,6 +180,11 @@ export default function BookingPage() {
           ) : (
             <p className="muted small">Выберите свободный слот.</p>
           )}
+          <label className="check">
+            <input type="checkbox" checked={openTeam} onChange={(e) => setOpenTeam(e.target.checked)} />
+            Открыть набор игроков
+          </label>
+          {openTeam && <p className="muted small">После брони вы укажете формат, уровень и контакт, а другие игроки смогут присоединиться.</p>}
           <button className="btn btn--block" disabled={!canConfirm || busy} onClick={handleConfirm}>
             {user ? 'Забронировать' : 'Войти и забронировать'}
           </button>

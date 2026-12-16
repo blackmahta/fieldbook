@@ -1,5 +1,6 @@
 import { Outlet, useLocation } from 'react-router-dom';
 import Header from '../components/Header.jsx';
+import ChatWidget from '../components/ChatWidget.jsx';
 import Footer from '../components/Footer.jsx';
 
 export default function MainLayout() {
@@ -14,6 +15,8 @@ export default function MainLayout() {
         </div>
       </main>
       <Footer />
+      {/* Живёт в общей обёртке: история диалога сохраняется при переходах между страницами */}
+      <ChatWidget />
     </div>
   );
 }

@@ -31,8 +31,10 @@ export default function BookingSuccessPage() {
         <p className="muted small">Итого: {formatPrice(state.price)}</p>
       </div>
 
+      <p className="muted small">Не хватает игроков? Откройте набор, и другие смогут присоединиться.</p>
       <div className="actions">
-        <Link to="/my-bookings" className="btn">Мои брони</Link>
+        <Link to={`/games/new?b=${ids.join(',')}`} className="btn">Собрать команду</Link>
+        <Link to="/my-bookings" className="btn btn--outline">Мои брони</Link>
         <Link to="/" className="btn btn--outline">На главную</Link>
       </div>
     </section>

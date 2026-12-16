@@ -60,6 +60,15 @@ function loadConfig(env = process.env) {
     port: intOr(env.PORT, 3000, 'PORT', { min: 1 }),
     corsOrigins: parseOrigins(env.CORS_ORIGIN, isProd),
     trustProxy: parseTrustProxy(env.TRUST_PROXY, isProd),
+    // Умный поиск: ключ LLM только на сервере. Без ключа работает локальный разбор запроса.
+    aiProvider: (env.AI_PROVIDER || '').trim().toLowerCase(), // gemini | anthropic | пусто = по наличию ключа
+    anthropicApiKey: env.ANTHROPIC_API_KEY || '',
+    geminiApiKey: env.GEMINI_API_KEY || '',
+    aiModel: env.AI_MODEL || '', // пусто = модель по умолчанию у выбранного провайдера
+    aiRateLimit: {
+      max: intOr(env.AI_RATE_LIMIT_MAX, 30, 'AI_RATE_LIMIT_MAX'),
+      windowMs: intOr(env.AI_RATE_LIMIT_WINDOW_MIN, 10, 'AI_RATE_LIMIT_WINDOW_MIN', { min: 1 }) * 60_000,
+    },
     // Ограничение попыток входа и регистрации: max запросов с одного IP за окно. 0 = выключено.
     authRateLimit: {
       max: intOr(env.AUTH_RATE_LIMIT_MAX, 20, 'AUTH_RATE_LIMIT_MAX'),

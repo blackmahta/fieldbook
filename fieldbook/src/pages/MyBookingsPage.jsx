@@ -86,7 +86,12 @@ export default function MyBookingsPage() {
                   : <span className="status status--done">Завершена</span>}
             </div>
             {isUpcoming(b) && (
-              <button className="btn btn--outline" onClick={() => handleCancel(b.id)}>Отменить</button>
+              <div className="booking-card__actions">
+                {b.gameId
+                  ? <Link className="btn btn--outline" to={`/games/${b.gameId}`}>Набор игроков</Link>
+                  : <Link className="btn btn--outline" to={`/games/new?b=${b.id}`}>Собрать команду</Link>}
+                <button className="btn btn--outline" onClick={() => handleCancel(b.id)}>Отменить</button>
+              </div>
             )}
           </article>
         ))}

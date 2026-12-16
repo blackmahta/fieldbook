@@ -18,6 +18,7 @@ export default function Header() {
         </Link>
         <nav className="nav">
           <NavLink to="/fields">Поля</NavLink>
+          <NavLink to="/games">Игры</NavLink>
           <NavLink to="/my-bookings">Мои брони</NavLink>
           {(user?.role === 'owner' || user?.role === 'admin') && <NavLink to="/fields/new">Добавить поле</NavLink>}
           {user ? (

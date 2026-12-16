@@ -317,3 +317,137 @@ select.input { appearance: auto; }
 .breakdown__lines { list-style: none; margin: 10px 0 0; padding: 10px 0 0; border-top: 1px dashed var(--border); display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 .breakdown__lines li { display: flex; flex-direction: column; gap: 1px; }
 .breakdown__lines li > span:first-child { font-weight: 600; }
+
+/* ---------- Сборы на игру ---------- */
+.games-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.games-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 16px; align-items: end; margin: 0 0 16px; }
+.check { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; cursor: pointer; }
+.check input { width: 16px; height: 16px; accent-color: var(--primary); }
+
+.game-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 4px; transition: transform .2s ease, box-shadow .2s ease, border-color .2s; }
+.game-card:hover { transform: translateY(-4px); box-shadow: 0 14px 28px rgba(15, 23, 42, .1); border-color: #cbd5e1; }
+.game-card__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.game-card__top .status { margin-top: 0; }
+.game-card__title { font-size: 17px; font-weight: 600; margin-top: 4px; }
+.game-card__when { font-weight: 600; margin: 8px 0 6px; }
+.game-card__spots { display: flex; justify-content: space-between; gap: 8px; }
+.game-card__role { font-size: 12px; font-weight: 600; color: var(--primary); }
+.game-card__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 12px; }
+.game-card__price { font-weight: 700; display: flex; flex-direction: column; line-height: 1.15; }
+.game-card__price small { font-weight: 500; font-size: 12px; color: var(--muted); }
+
+.meter { height: 8px; border-radius: 999px; background: var(--disabled); overflow: hidden; margin: 4px 0; }
+.meter__bar { height: 100%; border-radius: 999px; background: var(--primary); transition: width .4s ease; }
+.meter__bar--full { background: var(--success); }
+.status--full { color: #b45309; }
+
+.game-details { margin-top: 20px; }
+.game-comment { background: var(--bg); border-radius: var(--radius-sm); padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.players { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.players li { padding: 8px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; }
+.players .players__free { border-style: dashed; color: var(--primary); font-weight: 600; background: var(--tint); }
+.success-note { color: var(--success); font-weight: 600; font-size: 14px; }
+.contact { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+.panel__price small { font-size: 14px; font-weight: 500; }
+
+.game-form { margin-top: 16px; }
+.game-form__cols { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; align-items: start; }
+.game-form__row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.game-form__hint { margin-top: -6px; }
+.game-empty { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; margin-top: 16px; }
+.runs { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.run { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; }
+.run input { margin-top: 3px; accent-color: var(--primary); }
+.run > span { display: flex; flex-direction: column; gap: 2px; }
+.run--active { border-color: var(--primary); background: var(--tint); }
+.booking-card__actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+@media (max-width: 800px) {
+  .games-filters { grid-template-columns: 1fr 1fr; }
+  .games-filters .check { grid-column: 1 / -1; }
+  .game-form__cols, .game-form__row { grid-template-columns: minmax(0, 1fr); }
+  .booking-card__actions { width: 100%; }
+}
+
+/* ---------- AI-поиск полей ---------- */
+.ai { margin: 16px 0 24px; padding: 16px; background: var(--tint); border: 1px solid var(--border); border-radius: var(--radius); }
+.ai__form { display: flex; gap: 10px; align-items: center; }
+.ai__badge { flex: none; padding: 6px 9px; border-radius: 8px; background: var(--primary); color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .06em; }
+.ai__input { flex: 1; min-width: 0; }
+.ai__examples { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.ai__examples .chip { text-align: left; }
+.ai__result { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+.ai__tags { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ai-tag { display: inline-flex; align-items: center; gap: 4px; padding: 5px 6px 5px 12px; background: var(--surface); border: 1px solid var(--primary); color: var(--primary); border-radius: 999px; font-size: 13px; font-weight: 600; }
+.ai-tag__x { width: 22px; height: 22px; border: 0; border-radius: 50%; background: transparent; color: inherit; font-size: 16px; line-height: 1; cursor: pointer; }
+.ai-tag__x:hover:not(:disabled) { background: var(--tint); }
+.ai__explain { margin: 0; font-size: 14px; }
+.ai__summary { margin: 0; font-weight: 700; }
+.ai__summary--empty { color: #b45309; }
+.ai__suggest { display: flex; flex-wrap: wrap; gap: 8px; }
+.ai__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; margin-top: 6px; }
+.ai-card { display: grid; grid-template-columns: 110px minmax(0, 1fr); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.ai-card__media { display: block; min-height: 100%; overflow: hidden; }
+.ai-card__media .field-image { height: 100%; width: 100%; object-fit: cover; }
+.ai-card__body { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ai-card__title { margin: 0; font-size: 16px; }
+.ai-card__title a { color: inherit; text-decoration: none; }
+.ai-slots { display: flex; flex-wrap: wrap; gap: 6px; }
+.ai-slot { display: flex; flex-direction: column; align-items: center; padding: 6px 10px; text-decoration: none; color: inherit; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+.ai-slot:hover { border-color: var(--primary); }
+.ai-slot small { font-size: 11px; color: var(--muted, #64748b); }
+.formats { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.formats legend { padding: 0; margin-bottom: 6px; }
+
+@media (max-width: 800px) {
+  .ai { padding: 12px; }
+  .ai__form { flex-wrap: wrap; }
+  .ai__input { flex-basis: calc(100% - 52px); }
+  .ai__form .btn { width: 100%; }
+  .ai__list { grid-template-columns: minmax(0, 1fr); }
+  .ai-card { grid-template-columns: 84px minmax(0, 1fr); }
+}
+
+/* ---------- AI-чат ---------- */
+.chat-fab { position: fixed; right: 20px; bottom: 20px; z-index: 40; display: inline-flex; gap: 8px; align-items: center; padding: 13px 18px; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; box-shadow: 0 10px 24px rgba(37, 99, 235, .35); transition: transform .15s, background-color .15s; }
+.chat-fab:hover { background: var(--primary-hover); transform: translateY(-2px); }
+.chat { position: fixed; right: 20px; bottom: 20px; z-index: 50; width: 380px; max-width: calc(100vw - 24px); height: min(620px, calc(100vh - 40px)); display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 24px 60px rgba(15, 23, 42, .25); overflow: hidden; animation: chat-in .18s ease-out; }
+@keyframes chat-in { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+.chat__head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 14px; background: var(--primary); color: #fff; }
+.chat__head .link-btn { color: #dbeafe; }
+.chat__head .link-btn:hover { color: #fff; }
+.chat__actions { display: flex; align-items: center; gap: 10px; }
+.chat__close { width: 28px; height: 28px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .18); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; }
+.chat__close:hover { background: rgba(255, 255, 255, .3); }
+.chat__list { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: var(--bg); }
+.chat-row { display: flex; flex-direction: column; gap: 8px; }
+.chat-row--user { align-items: flex-end; }
+.chat-msg { max-width: 88%; padding: 9px 12px; border-radius: 14px; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; }
+.chat-msg--bot { background: var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 4px; align-self: flex-start; }
+.chat-msg--me { background: var(--primary); color: #fff; border-bottom-right-radius: 4px; }
+.chat-msg--error { border-color: #fca5a5; color: #b91c1c; }
+.chat-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chat-chips .chip { text-align: left; font-size: 12px; padding: 7px 11px; }
+.chat-typing .dots i { font-style: normal; animation: chat-dot 1.2s infinite; }
+.chat-typing .dots i:nth-child(2) { animation-delay: .2s; }
+.chat-typing .dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes chat-dot { 0%, 60%, 100% { opacity: .2; } 30% { opacity: 1; } }
+.chat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; display: flex; flex-direction: column; gap: 5px; }
+.chat-card__head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.chat-card__title { font-weight: 700; font-size: 14px; color: var(--text); text-decoration: none; }
+.chat-card__title:hover { color: var(--primary); }
+.chat-card__price { font-size: 12px; font-weight: 700; color: var(--primary); white-space: nowrap; }
+.chat-card__meta, .chat-card__date { margin: 0; font-size: 12px; color: var(--muted); }
+.chat-slots { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.chat-slot { padding: 5px 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 12px; font-weight: 600; cursor: pointer; }
+.chat-slot:hover { border-color: var(--primary); }
+.chat-slot--active, .chat-slot--active:hover { background: var(--primary); border-color: var(--primary); color: #fff; }
+.chat-card__cta { margin-top: 4px; text-align: center; font-size: 13px; padding: 9px 12px; }
+.chat__form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--border); background: var(--surface); }
+.chat__form .input { flex: 1; min-width: 0; }
+
+@media (max-width: 600px) {
+  .chat-fab { right: 14px; bottom: 14px; }
+  .chat { right: 0; bottom: 0; width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; border: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .chat { animation: none; } .chat-typing .dots i { animation: none; } }
