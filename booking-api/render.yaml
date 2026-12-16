@@ -1,0 +1,24 @@
+# Blueprint для Render: New → Blueprint → выбрать репозиторий. Создаст веб-сервис API.
+# Базу создайте отдельно (Supabase или Render Postgres) и вставьте DATABASE_URL в панели.
+services:
+  - type: web
+    name: fieldbook-api
+    runtime: node
+    plan: free
+    rootDir: booking-api        # папка бэкенда в репозитории; уберите строку, если бэкенд лежит в корне
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22
+      - key: JWT_SECRET
+        generateValue: true     # Render сам создаст длинный случайный секрет
+      - key: DATABASE_URL
+        sync: false             # введите вручную в панели
+      - key: DATABASE_SSL
+        value: no-verify        # для Supabase; для Render Postgres (internal URL) поставьте off
+      - key: CORS_ORIGIN
+        sync: false             # адрес фронтенда на Vercel, например https://fieldbook.vercel.app
