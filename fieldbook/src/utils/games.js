@@ -34,8 +34,16 @@ export function placesWord(n) {
   return 'мест';
 }
 
-// «Нужно ещё 4 из 10» или «Команда собрана»
-export const spotsText = (g) => (g.spotsLeft > 0 ? `Нужно ещё ${g.spotsLeft} из ${g.playersTotal}` : 'Команда собрана');
+// Идёт набор: «Нужно ещё 4 из 10» или «Команда собрана». Когда набор закончен (игра идёт, прошла или отменена),
+// «нужно ещё» не показываем: пишем состав или что набор закрыт.
+export function spotsText(g) {
+  if (g.status === 'cancelled') return 'Набор закрыт';
+  if (g.status === 'finished' || g.status === 'started') return `Состав: ${g.playersCount} из ${g.playersTotal}`;
+  return g.spotsLeft > 0 ? `Нужно ещё ${g.spotsLeft} из ${g.playersTotal}` : 'Команда собрана';
+}
+
+// Набор уже закончен: игра идёт, прошла или отменена
+export const isRecruitingOver = (g) => g.status === 'finished' || g.status === 'started' || g.status === 'cancelled';
 
 // Ориентировочная доля с человека: общая стоимость / число игроков, округляем вверх до целого сома.
 // Та же формула, что на сервере (pricePerPlayer), нужна форме для расчёта «вживую».

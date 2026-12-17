@@ -6,7 +6,7 @@ import NavLinks from '../components/NavLinks.jsx';
 import { RatingBadge, RatingPicker } from '../components/PlayerRating.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { formatPrice } from '../utils/format.js';
-import { CONTACTS, STATUS, gameWhen, placesWord, spotsText } from '../utils/games.js';
+import { CONTACTS, STATUS, gameWhen, isRecruitingOver, placesWord, spotsText } from '../utils/games.js';
 
 export default function GameDetailsPage() {
   const { id } = useParams();
@@ -94,7 +94,7 @@ export default function GameDetailsPage() {
             </>
           )}
 
-          <h3 className="details__sub">Кто идёт ({game.playersCount} из {game.playersTotal})</h3>
+          <h3 className="details__sub">{game.status === 'finished' ? 'Кто играл' : 'Кто идёт'} ({game.playersCount} из {game.playersTotal})</h3>
           <div className="meter" role="img" aria-label={`Собрано ${game.playersCount} из ${game.playersTotal}`}>
             <div className={game.spotsLeft === 0 ? 'meter__bar meter__bar--full' : 'meter__bar'} style={{ width: `${pct}%` }} />
           </div>
@@ -125,7 +125,7 @@ export default function GameDetailsPage() {
             {game.playersCount > 1 + (game.players?.length || 0) && (
               <li className="muted">+ ещё {game.playersCount - 1 - (game.players?.length || 0)} игроков, которые пойдут с организатором</li>
             )}
-            {game.spotsLeft > 0 && <li className="players__free">Свободно: {game.spotsLeft} {placesWord(game.spotsLeft)}</li>}
+            {!isRecruitingOver(game) && game.spotsLeft > 0 && <li className="players__free">Свободно: {game.spotsLeft} {placesWord(game.spotsLeft)}</li>}
           </ul>
 
           <div className="map-block">

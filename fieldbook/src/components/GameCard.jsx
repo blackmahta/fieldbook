@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { formatPrice } from '../utils/format.js';
-import { STATUS, gameWhen, spotsText } from '../utils/games.js';
+import { STATUS, gameWhen, isRecruitingOver, spotsText } from '../utils/games.js';
 
 // Карточка сбора в списке «Открытые игры»
 export default function GameCard({ game, index = 0 }) {
@@ -23,7 +23,7 @@ export default function GameCard({ game, index = 0 }) {
       </div>
       <p className="small game-card__spots">
         <b>{spotsText(game)}</b>
-        <span className="muted">{game.playersCount} из {game.playersTotal}</span>
+        {!isRecruitingOver(game) && <span className="muted">{game.playersCount} из {game.playersTotal}</span>}
       </p>
       {role && <p className="game-card__role">{role}</p>}
 
