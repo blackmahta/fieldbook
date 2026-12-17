@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ApiError, cancelGame, getGame, joinGame, leaveGame } from '../api/api.js';
+import { ApiError, cancelGame, getGame, joinGame, leaveGame, rateGame } from '../api/api.js';
 import FieldMap from '../components/FieldMap.jsx';
 import NavLinks from '../components/NavLinks.jsx';
+import { RatingBadge, RatingPicker } from '../components/PlayerRating.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { formatPrice } from '../utils/format.js';
 import { CONTACTS, STATUS, gameWhen, placesWord, spotsText } from '../utils/games.js';
@@ -98,8 +99,29 @@ export default function GameDetailsPage() {
             <div className={game.spotsLeft === 0 ? 'meter__bar meter__bar--full' : 'meter__bar'} style={{ width: `${pct}%` }} />
           </div>
           <ul className="players">
-            <li><b>{game.organizer.name}</b> <span className="muted small">организатор</span></li>
-            {game.players?.map((name, i) => <li key={`${name}-${i}`}>{name}</li>)}
+            {game.participants
+              ? game.participants.map((p) => (
+                <li key={p.id} className="players__row">
+                  <span>
+                    <b>{p.name}</b>
+                    {p.isOrganizer && <span className="muted small"> организатор</span>}
+                    {p.isMe && <span className="muted small"> · вы</span>}
+                  </span>
+                  <span className="players__rating">
+                    <RatingBadge avg={p.ratingAvg} count={p.ratingCount} />
+                    {p.myStars !== null && <span className="muted small">ваша оценка: {p.myStars}</span>}
+                    {p.canRate && (
+                      <RatingPicker name={p.name} disabled={busy} onPick={(n) => act((gid) => rateGame(gid, p.id, n))} />
+                    )}
+                  </span>
+                </li>
+              ))
+              : (
+                <>
+                  <li><b>{game.organizer.name}</b> <span className="muted small">организатор</span></li>
+                  {game.players?.map((name, i) => <li key={`${name}-${i}`}>{name}</li>)}
+                </>
+              )}
             {game.playersCount > 1 + (game.players?.length || 0) && (
               <li className="muted">+ ещё {game.playersCount - 1 - (game.players?.length || 0)} игроков, которые пойдут с организатором</li>
             )}

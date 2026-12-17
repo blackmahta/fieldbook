@@ -451,3 +451,16 @@ select.input { appearance: auto; }
   .chat { right: 0; bottom: 0; width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; border: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .chat { animation: none; } .chat-typing .dots i { animation: none; } }
+
+/* Рейтинг игроков */
+.players__row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; }
+.players__rating { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
+.rating { font-weight: 600; white-space: nowrap; }
+.rating--none { font-weight: 400; color: var(--muted); font-size: 13px; }
+.rating__star { color: #f5a623; }
+.rate-pick { display: inline-flex; gap: 2px; }
+.rate-pick__btn { min-width: 36px; min-height: 36px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: #c9ced6; font-size: 20px; line-height: 1; cursor: pointer; }
+.rate-pick:hover .rate-pick__btn { color: #f5a623; }
+.rate-pick .rate-pick__btn:hover ~ .rate-pick__btn { color: #c9ced6; }
+.rate-pick__btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.rate-pick__btn:disabled { opacity: .5; cursor: default; }

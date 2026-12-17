@@ -181,3 +181,8 @@ export async function leaveGame(id) {
 export async function cancelGame(id) {
   return (await call(`/games/${id}/cancel`, { method: 'POST', auth: true })).game;
 }
+
+// Оценка игрока после игры: stars от 1 до 5. Возвращает обновлённую игру.
+export async function rateGame(id, userId, stars) {
+  return (await call(`/games/${id}/ratings`, { method: 'POST', body: { userId, stars }, auth: true })).game;
+}

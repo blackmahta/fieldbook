@@ -150,17 +150,52 @@ function gamesRouter(pool, jwtSecret) {
   const auth = requireAuth(jwtSecret);
   const optional = optionalAuth(jwtSecret);
 
+  // Участники с рейтингом: организатор первым, затем записавшиеся.
+  // Оценить можно только после окончания игры, только участника той же игры и только один раз.
+  async function loadParticipants(db, game, players, viewer) {
+    const people = [
+      { id: game.organizer.id, name: game.organizer.name, isOrganizer: true },
+      ...players.map((p) => ({ id: Number(p.id), name: shortName(p.full_name), isOrganizer: false })),
+    ];
+    const ids = people.map((p) => p.id);
+    const { rows: stats } = await db.query(
+      `SELECT ratee_id, round(avg(stars)::numeric, 1) AS avg, count(*)::int AS cnt
+         FROM player_ratings WHERE ratee_id = ANY($1::bigint[]) GROUP BY ratee_id`,
+      [ids],
+    );
+    const { rows: mine } = await db.query(
+      'SELECT ratee_id, stars FROM player_ratings WHERE game_id = $1 AND rater_id = $2',
+      [game.id, viewer.id],
+    );
+    const statOf = new Map(stats.map((r) => [Number(r.ratee_id), r]));
+    const myOf = new Map(mine.map((r) => [Number(r.ratee_id), r.stars]));
+    const viewerIn = ids.includes(viewer.id);
+    return people.map((p) => {
+      const s = statOf.get(p.id);
+      const myStars = myOf.get(p.id) ?? null;
+      return {
+        ...p,
+        isMe: p.id === viewer.id,
+        ratingAvg: s ? Number(s.avg) : null,
+        ratingCount: s ? s.cnt : 0,
+        myStars,
+        canRate: game.status === 'finished' && viewerIn && p.id !== viewer.id && myStars === null,
+      };
+    });
+  }
+
   async function loadOne(db, id, viewer, { withPlayers = false } = {}) {
     const { rows: [r] } = await db.query(`${SELECT_GAMES} WHERE g.id = $2`, [viewer.id, id]);
     if (!r) return null;
     const game = toGame(r, viewer);
     if (withPlayers) {
       const { rows } = await db.query(
-        `SELECT u.full_name FROM game_players gp JOIN users u ON u.id = gp.user_id
+        `SELECT u.id, u.full_name FROM game_players gp JOIN users u ON u.id = gp.user_id
           WHERE gp.game_id = $1 ORDER BY gp.joined_at, u.id`,
         [id],
       );
       game.players = rows.map((p) => shortName(p.full_name));
+      game.participants = await loadParticipants(db, game, rows, viewer);
     }
     return game;
   }
@@ -384,6 +419,40 @@ function gamesRouter(pool, jwtSecret) {
       await db.query('DELETE FROM game_bookings WHERE game_id = $1', [id]); // бронь можно использовать для нового сбора
     });
     res.json({ game: await loadOne(pool, id, viewerOf(req), { withPlayers: true }) });
+  });
+
+  // ---------------------------------------------------------------
+  // POST /api/games/:id/ratings { userId, stars }
+  // Оценка игрока после окончания игры. Оценивают друг друга только участники этой игры
+  // (организатор и записавшиеся), себя оценить нельзя, повторно оценить того же игрока нельзя.
+  // ---------------------------------------------------------------
+  router.post('/:id/ratings', auth, async (req, res) => {
+    const id = parseId(req.params.id);
+    const body = req.body || {};
+    const rateeId = parseId(body.userId, 'userId');
+    const stars = parseInt01(body.stars, 'stars', 1, 5);
+    if (rateeId === req.user.id) throw new ApiError(400, 'self_rating', 'Себя оценить нельзя');
+
+    await withTransaction(pool, async (db) => {
+      const g = await lockGame(db, id);
+      const isMember = async (userId) => {
+        if (Number(g.organizer_id) === userId) return true;
+        const { rowCount } = await db.query('SELECT 1 FROM game_players WHERE game_id = $1 AND user_id = $2', [id, userId]);
+        return rowCount > 0;
+      };
+      // не участнику игру не раскрываем
+      if (!(await isMember(req.user.id))) throw new ApiError(404, 'game_not_found', 'Игра не найдена');
+      if (g.status === 'cancelled') throw new ApiError(409, 'game_cancelled', 'Игра была отменена');
+      if (!g.ended) throw new ApiError(409, 'game_not_finished', 'Оценить игроков можно после окончания игры');
+      if (!(await isMember(rateeId))) throw new ApiError(404, 'player_not_found', 'Этот игрок не участвовал в игре');
+      const { rowCount } = await db.query(
+        `INSERT INTO player_ratings (game_id, rater_id, ratee_id, stars) VALUES ($1, $2, $3, $4)
+         ON CONFLICT DO NOTHING`,
+        [id, req.user.id, rateeId, stars],
+      );
+      if (!rowCount) throw new ApiError(409, 'already_rated', 'Вы уже оценили этого игрока');
+    });
+    res.status(201).json({ game: await loadOne(pool, id, viewerOf(req), { withPlayers: true }) });
   });
 
   return router;
